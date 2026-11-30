@@ -3,6 +3,14 @@ data "azuread_client_config" "current" {}
 data "azurerm_kubernetes_cluster" "aks" {
   name                = var.aks_name
   resource_group_name = var.aks_resource_group
+
+  lifecycle {
+    postcondition {
+      # Deploy access is granted to an Entra ID group, which only works with Entra ID integration
+      condition     = length(self.azure_active_directory_role_based_access_control) > 0
+      error_message = "The AKS cluster ${var.aks_name} must have Microsoft Entra ID integration (azure_active_directory_role_based_access_control) enabled."
+    }
+  }
 }
 
 locals {
@@ -11,12 +19,14 @@ locals {
   # Cluster ID format: /subscriptions/<subscription id>/resourceGroups/<rg>/providers/Microsoft.ContainerService/managedClusters/<name>
   aks_subscription_id = split("/", data.azurerm_kubernetes_cluster.aks.id)[2]
 
+  # Entra ID limits group display names to 256 characters
   deploy_access_group_display_name = coalesce(
     var.deploy_access_group_display_name,
-    "Humanitec Orchestrator deploy access to AKS cluster ${var.aks_name} (resource group ${var.aks_resource_group}, subscription ${local.aks_subscription_id})",
+    substr("Humanitec Orchestrator deploy access to AKS cluster ${var.aks_name} (resource group ${var.aks_resource_group})", 0, 256),
   )
 
-  deploy_access_group_owners = length(var.deploy_access_group_owners) > 0 ? var.deploy_access_group_owners : [data.azuread_client_config.current.object_id]
+  # The principal running Terraform is always an owner so that it can manage the group membership without tenant-wide permissions
+  deploy_access_group_owners = distinct(concat(var.deploy_access_group_owners, [data.azuread_client_config.current.object_id]))
 
   deploy_access_group_object_id = local.create_deploy_access_group ? azuread_group.orchestrator_deploy_access[0].object_id : var.deploy_access_group_object_id
 

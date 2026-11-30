@@ -86,6 +86,8 @@ The following examples configure the Operator installation. They omit the cluste
 
 ### Bring your own Entra ID security group
 
+The module adds the Cloud Account principal as a member of the existing group. The principal must not already be a member of that group, or the apply fails. Remove an existing membership first, or import it into the `azuread_group_member.orchestrator_deploy_access` resource.
+
 ```hcl
 module "my_management_cluster_aks" {
   source = "github.com/humanitec-tf-modules/k8s-management-cluster-aks?ref=vX.Y.Z"

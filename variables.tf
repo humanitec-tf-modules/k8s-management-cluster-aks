@@ -19,7 +19,7 @@ variable "cloud_account_principal_object_id" {
 }
 
 variable "deploy_access_group_object_id" {
-  description = "Object ID of an existing Entra ID security group to use for deploy access to the cluster. If null, the module creates a new group."
+  description = "Object ID of an existing Entra ID security group to use for deploy access to the cluster. If null, the module creates a new group. The cloud account principal must not already be a member of an existing group, because the module adds it as a member."
   type        = string
   default     = null
 
@@ -30,7 +30,7 @@ variable "deploy_access_group_object_id" {
 }
 
 variable "deploy_access_group_display_name" {
-  description = "Display name of the Entra ID group the module creates. If null, a name is derived from the cluster name, resource group, and subscription. Ignored if deploy_access_group_object_id is set."
+  description = "Display name of the Entra ID group the module creates. At most 256 characters. If null, a name is derived from the cluster name and resource group, truncated to 256 characters. Ignored if deploy_access_group_object_id is set."
   type        = string
   default     = null
 
@@ -38,10 +38,15 @@ variable "deploy_access_group_display_name" {
     condition     = var.deploy_access_group_display_name == null || try(length(trimspace(var.deploy_access_group_display_name)) > 0, false)
     error_message = "deploy_access_group_display_name must not be empty."
   }
+
+  validation {
+    condition     = var.deploy_access_group_display_name == null || try(length(var.deploy_access_group_display_name) <= 256, false)
+    error_message = "deploy_access_group_display_name must not exceed 256 characters."
+  }
 }
 
 variable "deploy_access_group_owners" {
-  description = "Object IDs of the owners of the Entra ID group the module creates. If empty, the principal running Terraform becomes the owner. Ignored if deploy_access_group_object_id is set."
+  description = "Object IDs of additional owners of the Entra ID group the module creates. The principal running Terraform is always added as an owner so that it can manage the group membership. Ignored if deploy_access_group_object_id is set."
   type        = list(string)
   default     = []
   nullable    = false
@@ -66,7 +71,7 @@ variable "use_workload_identity" {
 }
 
 variable "workload_identity_client_id" {
-  description = "Client ID of the Entra ID application or user-assigned managed identity the Operator uses through Azure Workload Identity. Required if `use_workload_identity` is `true`, ignored otherwise."
+  description = "Client ID of the Entra ID application or user-assigned managed identity the Operator uses through Azure Workload Identity. Required if `use_workload_identity` is `true`, which is the default. Ignored otherwise."
   type        = string
   default     = null
 
@@ -109,9 +114,10 @@ variable "resource_definition_criteria" {
   default  = []
 }
 variable "cloud_account_id" {
-  description = "ID of the Azure Cloud Account the Orchestrator uses to access the cluster."
+  description = "ID of the Azure Cloud Account the Orchestrator uses to access the cluster. Leave unset to not set a driver account on the Resource Definition, e.g. when using static credentials in `cluster_secrets`."
   type        = string
-  nullable    = false
+  nullable    = true
+  default     = null
 }
 variable "enable_agent" {
   description = "Access the cluster through the Humanitec Agent. Adds the secret `agent_url`, referencing the output `url` of the Resource `agent#agent`, to the Resource Definition. Requires a Resource Definition of type `agent` matching the same Deployments as the cluster. See https://developer.humanitec.com/platform-orchestrator/docs/integration-and-extensions/humanitec-agent/overview/"
@@ -145,9 +151,10 @@ variable "enable_driver_authentication" {
   default     = false
 }
 variable "operator_private_key" {
-  description = "Private key for the Humanitec Operator authentication against Humanitec-hosted Drivers. Must be a multiline string starting with -----BEGIN PRIVATE KEY----- and having a final line break. Both or neither of `operator_public_key` and `operator_private_key` must be set, and only if `enable_driver_authentication` is `true`. If not set while `enable_driver_authentication` is `true`, a convenience key pair will be generated using a `tls_private_key` resource and stored in the Terraform state, but this is not recommended for production use."
+  description = "Private key for the Humanitec Operator authentication against Humanitec-hosted Drivers. Must be a multiline string starting with -----BEGIN PRIVATE KEY----- and having a final line break. Both or neither of `operator_public_key` and `operator_private_key` must be set, and only if `enable_driver_authentication` is `true`. The variable is ephemeral and the module writes the key to the Kubernetes Secret via a write-only attribute, so the key is not stored in the Terraform state or plan. If not set while `enable_driver_authentication` is `true`, a convenience key pair will be generated using a `tls_private_key` resource and stored in the Terraform state, but this is not recommended for production use."
   type        = string
   sensitive   = true
+  ephemeral   = true
   nullable    = true
   default     = null
 }

@@ -7,6 +7,11 @@ mock_provider "azurerm" {
   mock_data "azurerm_kubernetes_cluster" {
     defaults = {
       id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/my-rg/providers/Microsoft.ContainerService/managedClusters/my-aks"
+      azure_active_directory_role_based_access_control = [{
+        tenant_id              = "00000000-0000-0000-0000-0000000000f1"
+        admin_group_object_ids = []
+        azure_rbac_enabled     = false
+      }]
     }
   }
 }
@@ -36,8 +41,9 @@ variables {
   cloud_account_principal_object_id = "00000000-0000-0000-0000-00000000000b"
   cloud_account_id                  = "my-azure-cloud-account"
 
-  # terraform test sets the default of an ephemeral root variable only during apply, failing the apply. Set it explicitly
-  helm_release_set_wo = []
+  # terraform test sets the default of an ephemeral root variable only during apply, failing the apply. Set them explicitly, using an empty string for the key because null counts as unset
+  helm_release_set_wo  = []
+  operator_private_key = ""
 
   workload_identity_client_id = "22222222-2222-2222-2222-222222222222"
 }
@@ -51,8 +57,8 @@ run "creates_group_with_defaults" {
   }
 
   assert {
-    condition     = azuread_group.orchestrator_deploy_access[0].display_name == "Humanitec Orchestrator deploy access to AKS cluster my-aks (resource group my-rg, subscription 00000000-0000-0000-0000-000000000001)"
-    error_message = "The group display name must be derived from cluster name, resource group, and subscription"
+    condition     = azuread_group.orchestrator_deploy_access[0].display_name == "Humanitec Orchestrator deploy access to AKS cluster my-aks (resource group my-rg)"
+    error_message = "The group display name must be derived from cluster name and resource group"
   }
 
   assert {
@@ -123,8 +129,8 @@ run "creates_group_with_custom_name_and_owners" {
   }
 
   assert {
-    condition     = toset(azuread_group.orchestrator_deploy_access[0].owners) == toset(["00000000-0000-0000-0000-0000000000d1", "00000000-0000-0000-0000-0000000000d2"])
-    error_message = "The group owners must use the values passed in"
+    condition     = toset(azuread_group.orchestrator_deploy_access[0].owners) == toset(["00000000-0000-0000-0000-0000000000d1", "00000000-0000-0000-0000-0000000000d2", "00000000-0000-0000-0000-00000000000c"])
+    error_message = "The group owners must be the values passed in plus the current client"
   }
 }
 
@@ -194,4 +200,51 @@ run "rejects_empty_group_display_name" {
   }
 
   expect_failures = [var.deploy_access_group_display_name]
+}
+
+run "truncates_derived_group_display_name" {
+  command = plan
+
+  # Cluster name longer than Azure allows, so that the derived name exceeds 256 characters. With valid names it stays below the limit
+  variables {
+    aks_name           = join("", [for i in range(200) : "a"])
+    aks_resource_group = join("", [for i in range(90) : "r"])
+  }
+
+  assert {
+    condition     = length(azuread_group.orchestrator_deploy_access[0].display_name) == 256
+    error_message = "The derived group display name must be truncated to 256 characters"
+  }
+}
+
+run "rejects_too_long_group_display_name" {
+  command = plan
+
+  variables {
+    deploy_access_group_display_name = join("", [for i in range(257) : "x"])
+  }
+
+  expect_failures = [var.deploy_access_group_display_name]
+}
+
+run "rejects_cluster_without_entra_id_integration" {
+  command = plan
+
+  override_data {
+    target = data.azurerm_kubernetes_cluster.aks
+    values = {
+      id                                               = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/my-rg/providers/Microsoft.ContainerService/managedClusters/my-aks"
+      azure_active_directory_role_based_access_control = []
+    }
+  }
+
+  expect_failures = [data.azurerm_kubernetes_cluster.aks]
+}
+
+run "allows_unset_cloud_account_id" {
+  command = plan
+
+  variables {
+    cloud_account_id = null
+  }
 }

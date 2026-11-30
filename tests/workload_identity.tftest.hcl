@@ -6,6 +6,11 @@ mock_provider "azurerm" {
   mock_data "azurerm_kubernetes_cluster" {
     defaults = {
       id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/my-rg/providers/Microsoft.ContainerService/managedClusters/my-aks"
+      azure_active_directory_role_based_access_control = [{
+        tenant_id              = "00000000-0000-0000-0000-0000000000f1"
+        admin_group_object_ids = []
+        azure_rbac_enabled     = false
+      }]
     }
   }
 }
@@ -35,8 +40,9 @@ variables {
   cloud_account_principal_object_id = "00000000-0000-0000-0000-00000000000b"
   cloud_account_id                  = "my-azure-cloud-account"
 
-  # terraform test sets the default of an ephemeral root variable only during apply, failing the apply. Set it explicitly
-  helm_release_set_wo = []
+  # terraform test sets the default of an ephemeral root variable only during apply, failing the apply. Set them explicitly, using an empty string for the key because null counts as unset
+  helm_release_set_wo  = []
+  operator_private_key = ""
 
   workload_identity_client_id = "22222222-2222-2222-2222-222222222222"
 }
