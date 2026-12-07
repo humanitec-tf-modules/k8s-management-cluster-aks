@@ -13,7 +13,7 @@ output "aks_cluster_id" {
   value       = data.azurerm_kubernetes_cluster.aks.id
 }
 
-# Outputs passed through from the management-cluster-k8s module
+# Outputs passed through from the k8s-management-cluster module
 output "operator_public_key" {
   description = "Public key of the Operator in PEM format. `null` if `enable_driver_authentication` is `false`."
   value       = module.management_cluster.operator_public_key
