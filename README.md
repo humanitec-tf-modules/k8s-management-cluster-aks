@@ -56,7 +56,7 @@ module "my_management_cluster_aks" {
   cloud_account_id = "my-azure-cloud-account"
   # Object ID of the principal used by the Cloud Account
   cloud_account_principal_object_id = "11111111-1111-1111-1111-111111111111"
-  
+
   # Client ID of the identity the Operator uses through Workload Identity
   workload_identity_client_id = "22222222-2222-2222-2222-222222222222"
 }
@@ -130,7 +130,7 @@ module "my_management_cluster_aks" {
   cloud_account_id = "my-azure-cloud-account"
   # Object ID of the principal used by the Cloud Account
   cloud_account_principal_object_id = "11111111-1111-1111-1111-111111111111"
-  
+
   use_workload_identity = false
 }
 ```
