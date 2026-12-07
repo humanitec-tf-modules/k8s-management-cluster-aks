@@ -18,7 +18,7 @@ The identity setup for the Operator is an outcome of the secret store configurat
 
 ## Entra ID access group
 
-This module requires the use of [Microsoft Entra ID authentication for the AKS control plane](https://learn.microsoft.com/en-us/azure/aks/entra-id-control-plane-authentication). An Entra ID security group receives the required role assignment, and the principal used in an [Azure Cloud Account](https://developer.humanitec.com/platform-orchestrator/docs/platform-orchestrator/security/cloud-accounts/azure/) is added as a member to that group
+This module requires the use of [Microsoft Entra ID authentication for the AKS control plane](https://learn.microsoft.com/en-us/azure/aks/entra-id-control-plane-authentication). An Entra ID security group receives the required role assignment, and the principal used in an [Azure Cloud Account](https://developer.humanitec.com/platform-orchestrator/docs/platform-orchestrator/security/cloud-accounts/azure/) is added as a member to that group.
 
 This module creates that Entra security group by default, or you can [bring your own](#bring-your-own-entra-id-security-group).
 
