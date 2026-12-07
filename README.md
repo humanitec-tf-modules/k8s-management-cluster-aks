@@ -14,7 +14,7 @@ See the notes in the [generic base module](https://github.com/humanitec-tf-modul
 
 ## Operator identity
 
-The identity setup for the Operator is an outcome of the secret store configuration. The module uses [Workload Identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview) by default. See the [usage examples](#usage) for configuration details.
+The identity setup for the Operator is an outcome of the secret store configuration, for example using [Azure Key Vault](https://github.com/humanitec-tf-modules/secret-store-azurekv). Make sure to align the Operator installation namespace and the namespace for the default secret store. The module uses [Workload Identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview) as the default authentication mechanism. See the [usage examples](#usage) for configuration details.
 
 ## Entra ID access group
 
