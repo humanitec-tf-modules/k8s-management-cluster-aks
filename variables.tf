@@ -9,7 +9,7 @@ variable "aks_resource_group" {
 }
 
 variable "cloud_account_principal_object_id" {
-  description = "Object ID of the Entra ID principal (the service principal or managed identity behind the Humanitec Orchestrator cloud account) that gets deploy access to the cluster. The module adds it to the Entra ID security group for accessing the cluster, see the deploy_access_group_object_id variable."
+  description = "Object ID of the Entra ID principal (the service principal or managed identity behind the Humanitec Orchestrator cloud account) that gets deploy access to the cluster. The module adds it to the Entra ID security group for accessing the cluster, see the deploy_access_group_object_id variable. When not using a Cloud Account (not recommended), it can also be the service principal from `cluster_secrets`."
   type        = string
 
   validation {
@@ -114,7 +114,7 @@ variable "resource_definition_criteria" {
   default  = []
 }
 variable "cloud_account_id" {
-  description = "ID of the Azure Cloud Account the Orchestrator uses to access the cluster. Leave unset to not set a driver account on the Resource Definition, e.g. when using static credentials in `cluster_secrets`."
+  description = "ID of the Azure Cloud Account the Orchestrator uses to access the cluster. Leave unset to not set a driver account on the Resource Definition, e.g. when using static credentials in `cluster_secrets`. Doing so is not recommended. Use a Cloud Account with temporary credentials for superior security."
   type        = string
   nullable    = true
   default     = null
@@ -132,7 +132,7 @@ variable "cluster_role_name" {
   default     = "humanitec-deploy-access"
 }
 variable "cluster_secrets" {
-  description = "Driver input secrets of the Resource Definition for the Driver `humanitec/k8s-cluster-aks`. See the Driver documentation at https://developer.humanitec.com/platform-orchestrator/docs/integration-and-extensions/drivers/k8-drivers/. If `enable_agent` is `true`, the module adds the key `agent_url`."
+  description = "Driver input secrets of the Resource Definition for the Driver `humanitec/k8s-cluster-aks`. See the Driver documentation at https://developer.humanitec.com/platform-orchestrator/docs/integration-and-extensions/drivers/k8-drivers/aks-cluster/. If `enable_agent` is `true`, the module adds the key `agent_url`."
   type        = any
   sensitive   = true
   nullable    = false
