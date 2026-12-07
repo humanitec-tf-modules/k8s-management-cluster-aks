@@ -1,3 +1,8 @@
+locals {
+  # Shared by the UUID validations below (validations may reference locals since Terraform/OpenTofu 1.9).
+  uuid_regex = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+}
+
 variable "aks_name" {
   description = "Name of the existing AKS cluster to use as the Humanitec management cluster."
   type        = string
@@ -13,7 +18,7 @@ variable "cloud_account_principal_object_id" {
   type        = string
 
   validation {
-    condition     = can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.cloud_account_principal_object_id))
+    condition     = can(regex(local.uuid_regex, var.cloud_account_principal_object_id))
     error_message = "cloud_account_principal_object_id must be a UUID."
   }
 }
@@ -24,7 +29,7 @@ variable "deploy_access_group_object_id" {
   default     = null
 
   validation {
-    condition     = var.deploy_access_group_object_id == null || can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.deploy_access_group_object_id))
+    condition     = var.deploy_access_group_object_id == null || can(regex(local.uuid_regex, var.deploy_access_group_object_id))
     error_message = "deploy_access_group_object_id must be a UUID or null."
   }
 }
@@ -52,7 +57,7 @@ variable "deploy_access_group_owners" {
   nullable    = false
 
   validation {
-    condition     = alltrue([for o in var.deploy_access_group_owners : can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", o))])
+    condition     = alltrue([for o in var.deploy_access_group_owners : can(regex(local.uuid_regex, o))])
     error_message = "All deploy_access_group_owners entries must be UUIDs."
   }
 }
@@ -76,7 +81,7 @@ variable "workload_identity_client_id" {
   default     = null
 
   validation {
-    condition     = !var.use_workload_identity || can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.workload_identity_client_id))
+    condition     = !var.use_workload_identity || can(regex(local.uuid_regex, var.workload_identity_client_id))
     error_message = "workload_identity_client_id must be set to a UUID if use_workload_identity is true."
   }
 }

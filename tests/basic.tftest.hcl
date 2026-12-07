@@ -172,6 +172,45 @@ run "rejects_invalid_principal_object_id" {
   expect_failures = [var.cloud_account_principal_object_id]
 }
 
+# All UUID variables share local.uuid_regex, so its edge cases are tested once, on this variable
+run "rejects_principal_object_id_with_leading_text" {
+  command = plan
+
+  variables {
+    cloud_account_principal_object_id = "x00000000-0000-0000-0000-00000000000b"
+  }
+
+  expect_failures = [var.cloud_account_principal_object_id]
+}
+
+run "rejects_principal_object_id_with_trailing_text" {
+  command = plan
+
+  variables {
+    cloud_account_principal_object_id = "00000000-0000-0000-0000-00000000000bx"
+  }
+
+  expect_failures = [var.cloud_account_principal_object_id]
+}
+
+run "rejects_principal_object_id_with_non_hex_digit" {
+  command = plan
+
+  variables {
+    cloud_account_principal_object_id = "00000000-0000-0000-0000-00000000000g"
+  }
+
+  expect_failures = [var.cloud_account_principal_object_id]
+}
+
+run "accepts_uppercase_principal_object_id" {
+  command = plan
+
+  variables {
+    cloud_account_principal_object_id = "ABCDEF00-0000-0000-0000-00000000000B"
+  }
+}
+
 run "rejects_invalid_group_object_id" {
   command = plan
 
