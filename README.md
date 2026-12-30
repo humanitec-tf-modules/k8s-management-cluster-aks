@@ -4,6 +4,12 @@ This repository contains an OpenTofu/Terraform module for configuring an existin
 
 It wraps the [generic base module](https://github.com/humanitec-tf-modules/k8s-management-cluster) and adds the Azure specific elements around cluster access and Operator identity.
 
+## Supported cluster types
+
+The module supports both AKS Standard and [AKS Automatic](https://learn.microsoft.com/en-us/azure/aks/intro-aks-automatic) clusters. It needs no configuration to distinguish them.
+
+The module reads the cluster through the [`azapi` provider](https://registry.terraform.io/providers/Azure/azapi/latest/docs). Configure it with the same credentials and tenant as the `azurerm` provider. The cluster must be in the subscription configured for the `azurerm` provider.
+
 ## Runner cluster
 
 To also set up the cluster to execute runners, use the separate module for the [AKS runner cluster](https://github.com/humanitec-tf-modules/k8s-runner-cluster-aks).
@@ -43,6 +49,7 @@ module "my_management_cluster_aks" {
     kubernetes = kubernetes
     azuread    = azuread
     azurerm    = azurerm
+    azapi      = azapi
   }
 
   # Operator chart version
@@ -73,6 +80,7 @@ module "my_management_cluster_aks" {
     kubernetes = kubernetes
     azuread    = azuread
     azurerm    = azurerm
+    azapi      = azapi
   }
 
   # All other values like in the preceding example, omitted
@@ -97,6 +105,7 @@ module "my_management_cluster_aks" {
     kubernetes = kubernetes
     azuread    = azuread
     azurerm    = azurerm
+    azapi      = azapi
   }
 
   # All values like in the first example, omitted
@@ -117,6 +126,7 @@ module "my_management_cluster_aks" {
     kubernetes = kubernetes
     azuread    = azuread
     azurerm    = azurerm
+    azapi      = azapi
   }
 
   # Operator chart version
@@ -146,6 +156,7 @@ module "my_management_cluster_aks" {
     kubernetes = kubernetes
     azuread    = azuread
     azurerm    = azurerm
+    azapi      = azapi
   }
 
   # Cluster values omitted
@@ -171,6 +182,7 @@ module "my_management_cluster_aks" {
     kubernetes = kubernetes
     azuread    = azuread
     azurerm    = azurerm
+    azapi      = azapi
   }
 
   # Cluster values omitted
@@ -200,6 +212,7 @@ module "my_management_cluster_aks" {
     kubernetes = kubernetes
     azuread    = azuread
     azurerm    = azurerm
+    azapi      = azapi
   }
 
   # Cluster values omitted
@@ -233,6 +246,7 @@ module "my_management_cluster_aks" {
     kubernetes = kubernetes
     azuread    = azuread
     azurerm    = azurerm
+    azapi      = azapi
   }
 
   # Cluster values omitted
@@ -251,6 +265,7 @@ module "my_management_cluster_aks" {
 | Name | Version |
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
+| <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) | ~> 2.0 |
 | <a name="requirement_azuread"></a> [azuread](#requirement\_azuread) | ~> 3.0 |
 | <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 6.0.0 |
 | <a name="requirement_helm"></a> [helm](#requirement\_helm) | ~> 3.0 |
@@ -270,14 +285,15 @@ module "my_management_cluster_aks" {
 | [azuread_group.orchestrator_deploy_access](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/group) | resource |
 | [azuread_group_member.orchestrator_deploy_access](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/group_member) | resource |
 | [azurerm_role_assignment.orchestrator_deploy_access_cluster_user](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [azapi_resource.aks](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) | data source |
 | [azuread_client_config.current](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/data-sources/client_config) | data source |
-| [azurerm_kubernetes_cluster.aks](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/kubernetes_cluster) | data source |
+| [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) | data source |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| <a name="input_aks_name"></a> [aks\_name](#input\_aks\_name) | Name of the existing AKS cluster to use as the Humanitec management cluster. | `string` | n/a | yes |
+| <a name="input_aks_name"></a> [aks\_name](#input\_aks\_name) | Name of the existing AKS cluster to use as the Humanitec management cluster. Can be an AKS Standard or AKS Automatic cluster. Must be in the subscription configured for the `azurerm` provider. | `string` | n/a | yes |
 | <a name="input_aks_resource_group"></a> [aks\_resource\_group](#input\_aks\_resource\_group) | Name of the resource group containing the AKS cluster. | `string` | n/a | yes |
 | <a name="input_cloud_account_id"></a> [cloud\_account\_id](#input\_cloud\_account\_id) | ID of the Azure Cloud Account the Orchestrator uses to access the cluster. Leave unset to not set a driver account on the Resource Definition, e.g. when using static credentials in `cluster_secrets`. Doing so is not recommended. Use a Cloud Account with temporary credentials for superior security. | `string` | `null` | no |
 | <a name="input_cloud_account_principal_object_id"></a> [cloud\_account\_principal\_object\_id](#input\_cloud\_account\_principal\_object\_id) | Object ID of the Entra ID principal (the service principal or managed identity behind the Humanitec Orchestrator cloud account) that gets deploy access to the cluster. The module adds it to the Entra ID security group for accessing the cluster, see the deploy\_access\_group\_object\_id variable. When not using a Cloud Account (not recommended), it can also be the service principal from `cluster_secrets`. | `string` | n/a | yes |

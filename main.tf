@@ -1,23 +1,29 @@
 data "azuread_client_config" "current" {}
 
-data "azurerm_kubernetes_cluster" "aks" {
-  name                = var.aks_name
-  resource_group_name = var.aks_resource_group
+data "azurerm_client_config" "current" {}
+
+# Read the cluster via azapi because it handles AKS Standard and AKS Automatic alike.
+# The azurerm provider has a separate data source for each, and each fails for clusters of the other kind.
+data "azapi_resource" "aks" {
+  type      = "Microsoft.ContainerService/managedClusters@2025-10-01"
+  parent_id = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${var.aks_resource_group}"
+  name      = var.aks_name
+
+  response_export_values = {
+    aad_profile = "properties.aadProfile"
+  }
 
   lifecycle {
     postcondition {
       # Deploy access is granted to an Entra ID group, which only works with Entra ID integration
-      condition     = length(self.azure_active_directory_role_based_access_control) > 0
-      error_message = "The AKS cluster ${var.aks_name} must have Microsoft Entra ID integration (azure_active_directory_role_based_access_control) enabled."
+      condition     = try(self.output.aad_profile, null) != null
+      error_message = "The AKS cluster ${var.aks_name} must have Microsoft Entra ID integration enabled."
     }
   }
 }
 
 locals {
   create_deploy_access_group = var.deploy_access_group_object_id == null
-
-  # Cluster ID format: /subscriptions/<subscription id>/resourceGroups/<rg>/providers/Microsoft.ContainerService/managedClusters/<name>
-  aks_subscription_id = split("/", data.azurerm_kubernetes_cluster.aks.id)[2]
 
   # Entra ID limits group display names to 256 characters
   deploy_access_group_display_name = coalesce(
@@ -37,7 +43,7 @@ locals {
     resource_group = var.aks_resource_group
     # Application ID of the Microsoft-managed Entra ID application used by AKS for Entra ID integration
     server_app_id   = "6dae42f8-4368-4678-94ff-3960e28e3630"
-    subscription_id = local.aks_subscription_id
+    subscription_id = data.azurerm_client_config.current.subscription_id
   }
 
   # Helm chart values making the Operator use Azure Workload Identity
@@ -79,7 +85,7 @@ resource "azuread_group_member" "orchestrator_deploy_access" {
 }
 
 resource "azurerm_role_assignment" "orchestrator_deploy_access_cluster_user" {
-  scope                = data.azurerm_kubernetes_cluster.aks.id
+  scope                = data.azapi_resource.aks.id
   role_definition_name = "Azure Kubernetes Service Cluster User Role"
   principal_id         = local.deploy_access_group_object_id
   principal_type       = "Group"

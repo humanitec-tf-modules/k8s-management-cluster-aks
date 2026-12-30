@@ -4,7 +4,7 @@ locals {
 }
 
 variable "aks_name" {
-  description = "Name of the existing AKS cluster to use as the Humanitec management cluster."
+  description = "Name of the existing AKS cluster to use as the Humanitec management cluster. Can be an AKS Standard or AKS Automatic cluster. Must be in the subscription configured for the `azurerm` provider."
   type        = string
 }
 
