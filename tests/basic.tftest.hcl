@@ -4,14 +4,22 @@
 # All providers are mocked, so these tests run without Azure credentials and create no real infrastructure.
 
 mock_provider "azurerm" {
-  mock_data "azurerm_kubernetes_cluster" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      subscription_id = "00000000-0000-0000-0000-000000000001"
+    }
+  }
+}
+
+mock_provider "azapi" {
+  mock_data "azapi_resource" {
     defaults = {
       id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/my-rg/providers/Microsoft.ContainerService/managedClusters/my-aks"
-      azure_active_directory_role_based_access_control = [{
-        tenant_id              = "00000000-0000-0000-0000-0000000000f1"
-        admin_group_object_ids = []
-        azure_rbac_enabled     = false
-      }]
+      output = {
+        aad_profile = {
+          managed = true
+        }
+      }
     }
   }
 }
@@ -270,14 +278,30 @@ run "rejects_cluster_without_entra_id_integration" {
   command = plan
 
   override_data {
-    target = data.azurerm_kubernetes_cluster.aks
+    target = data.azapi_resource.aks
     values = {
-      id                                               = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/my-rg/providers/Microsoft.ContainerService/managedClusters/my-aks"
-      azure_active_directory_role_based_access_control = []
+      id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/my-rg/providers/Microsoft.ContainerService/managedClusters/my-aks"
+      output = {
+        aad_profile = null
+      }
     }
   }
 
-  expect_failures = [data.azurerm_kubernetes_cluster.aks]
+  expect_failures = [data.azapi_resource.aks]
+}
+
+run "looks_up_cluster_in_azurerm_subscription" {
+  command = plan
+
+  assert {
+    condition     = data.azapi_resource.aks.parent_id == "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/my-rg"
+    error_message = "The cluster must be looked up in the given resource group of the azurerm provider's subscription"
+  }
+
+  assert {
+    condition     = data.azapi_resource.aks.name == "my-aks"
+    error_message = "The cluster must be looked up by its name"
+  }
 }
 
 run "allows_unset_cloud_account_id" {

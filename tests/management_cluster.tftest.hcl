@@ -3,14 +3,22 @@
 # All providers are mocked, so these tests run without Azure credentials, a Kubernetes cluster, or a Humanitec Organization.
 
 mock_provider "azurerm" {
-  mock_data "azurerm_kubernetes_cluster" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      subscription_id = "00000000-0000-0000-0000-000000000001"
+    }
+  }
+}
+
+mock_provider "azapi" {
+  mock_data "azapi_resource" {
     defaults = {
       id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/my-rg/providers/Microsoft.ContainerService/managedClusters/my-aks"
-      azure_active_directory_role_based_access_control = [{
-        tenant_id              = "00000000-0000-0000-0000-0000000000f1"
-        admin_group_object_ids = []
-        azure_rbac_enabled     = false
-      }]
+      output = {
+        aad_profile = {
+          managed = true
+        }
+      }
     }
   }
 }

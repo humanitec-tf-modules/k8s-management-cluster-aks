@@ -10,7 +10,7 @@ output "role_assignment_id" {
 
 output "aks_cluster_id" {
   description = "ID of the AKS cluster."
-  value       = data.azurerm_kubernetes_cluster.aks.id
+  value       = data.azapi_resource.aks.id
 }
 
 # Outputs passed through from the k8s-management-cluster module
